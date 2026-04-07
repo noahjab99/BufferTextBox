@@ -125,11 +125,11 @@
             // 
             this.bufferTextBox8.BackColor = System.Drawing.Color.White;
             this.bufferTextBox8.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.bufferTextBox8.Font = new System.Drawing.Font("Courier New", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.bufferTextBox8.Font = new System.Drawing.Font("Courier New", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.bufferTextBox8.ForeColor = System.Drawing.Color.Black;
             this.bufferTextBox8.Location = new System.Drawing.Point(524, 366);
             this.bufferTextBox8.Name = "bufferTextBox8";
-            this.bufferTextBox8.Size = new System.Drawing.Size(119, 17);
+            this.bufferTextBox8.Size = new System.Drawing.Size(119, 28);
             this.bufferTextBox8.TabIndex = 8;
             // 
             // bufferTextBox5
