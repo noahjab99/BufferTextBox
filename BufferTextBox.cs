@@ -2,8 +2,6 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
-using System.Runtime.Remoting.Messaging;
-using System.Web.UI.Design.WebControls;
 using System.Windows.Forms;
 
 
@@ -58,18 +56,23 @@ namespace BufferTextBoxLibrary
             get => "";
         }
 
+        public int TextLength
+        {
+            get => _lastIndex + 1;
+        }
+
         public BufferTextBox()
         {
             InitializeComponent();
-            SetStyle(ControlStyles.UserPaint, true);
+            this.SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             BackColor = SystemColors.Window;
             ForeColor = SystemColors.WindowText;
             Height = 20;
             Width = 100;
 
             _borderStyle = BorderStyle.Fixed3D;
-            _buffer = "ggsgrd".ToCharArray();
-            _lastIndex = _buffer.Length - 1;
+            _buffer = null;
+            _lastIndex = -1;
             _maskInput = false;
             _textFormat = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping | TextFormatFlags.Left | TextFormatFlags.VerticalCenter;
             _caretTimer = new Timer();
@@ -195,12 +198,12 @@ namespace BufferTextBoxLibrary
             base.OnKeyDown(e);
             if (e.KeyCode == Keys.Back)
             {
-                if (_lastIndex >= 0)
+                bool success = DeleteChar();
+                if (success)
                 {
-                    DeleteChar();
+                    base.OnTextChanged(e);
                     Invalidate();
                 }
-                
             }
 
             if (e.KeyCode == Keys.Left)
@@ -226,11 +229,16 @@ namespace BufferTextBoxLibrary
         {
             base.OnKeyPress(e);
 
-            if (_lastIndex < (_buffer.Count() - 1) && !Char.IsControl(e.KeyChar))
+            if (_buffer != null && _lastIndex < (_buffer.Count() - 1) && !Char.IsControl(e.KeyChar))
             {
-                Insert(_caretIndex, e.KeyChar);
+                bool success = Insert(_caretIndex, e.KeyChar);
                 IncrementCaret();
-                Invalidate();
+                if (success)
+                {
+                    base.OnTextChanged(e);
+                    Invalidate();
+                }
+                
             }
         }
 
@@ -286,11 +294,11 @@ namespace BufferTextBoxLibrary
             }
         }
 
-        private void Remove(int pos)
+        private bool Remove(int pos)
         {
-            if (_lastIndex == 0 || pos < 0)
+            if (_lastIndex == -1 || pos < 0 || _buffer == null)
             {
-                return;
+                return false;
             }
 
             _buffer[pos] = '\0';
@@ -301,16 +309,20 @@ namespace BufferTextBoxLibrary
                 pos += 1;
             }
             _lastIndex -= 1;
+            return true;
         }
 
-        private void Insert(int pos, char ch)
+        private bool Insert(int pos, char ch)
         {
-            if (_lastIndex == _buffer.Count() - 1)
+            if (_buffer == null || _lastIndex == _buffer.Count() - 1)
             {
-                return;
+                return false;
             }
-
-            while (ch != '\0' && pos <= _lastIndex)
+            if (pos == _lastIndex + 1)
+            {
+                _buffer[pos] = ch;
+            }
+            while (ch != '\0' && pos <= _lastIndex + 1)
             {
                 char tmp = _buffer[pos];
                 _buffer[pos] = ch;
@@ -318,11 +330,12 @@ namespace BufferTextBoxLibrary
                 pos += 1;
             }
             _lastIndex += 1;
+            return true;
         }
 
         private void IncrementCaret()
         {
-            if (_caretIndex == _lastIndex)
+            if (_caretIndex == _lastIndex + 1)
             {
                 return;
             }
@@ -356,9 +369,9 @@ namespace BufferTextBoxLibrary
             ResetTimer();
         }
 
-        private void DeleteChar()
+        private bool DeleteChar()
         {
-            Remove(_caretIndex - 1);
+            bool success = Remove(_caretIndex - 1);
             DecrementCaret();
             if (_leftPadding + ((_lastIndex + 1 - _firstVisibleIndex) * _charWidth) < ClientRectangle.Width)
             {
@@ -367,6 +380,7 @@ namespace BufferTextBoxLibrary
                     _firstVisibleIndex -= 1;
                 }
             }
+            return success;
         }
 
         private void ResetTimer()
